@@ -127,6 +127,15 @@ class Material(Trackable):
     depth_write : bool | None
         Whether the object writes to the depth buffer. With None (default) the
         value depends on the ``alpha_config``.
+    depth_bias : int
+        A constant depth offset, in depth buffer steps. Positive is away from the
+        camera. Default 0.
+    depth_bias_slope_scale : float
+        A depth offset that scales with the fragment's depth slope. Default 0.0.
+    color_write : bool
+        Whether the object writes to the color buffer. Default True.
+    pick_write : bool
+        Whether the object writes to the pick buffer (for picking). Default False.
     alpha_test : float
         The alpha test value for this material. Default 0.0, meaning no alpha
         test is performed.
@@ -159,6 +168,9 @@ class Material(Trackable):
         depth_test: bool = True,
         depth_compare: str = "<",
         depth_write: Literal[None, False, True] = None,
+        depth_bias: int = 0,
+        depth_bias_slope_scale: float = 0.0,
+        color_write: bool = True,
         pick_write: bool = False,
         alpha_test: float = 0.0,
         alpha_compare: str = "<",
@@ -185,6 +197,9 @@ class Material(Trackable):
         self.depth_test = depth_test
         self.depth_compare = depth_compare
         self.depth_write = depth_write
+        self.depth_bias = depth_bias
+        self.depth_bias_slope_scale = depth_bias_slope_scale
+        self.color_write = color_write
         self.pick_write = pick_write
         self.alpha_test = alpha_test
         self.alpha_compare = alpha_compare
@@ -699,6 +714,27 @@ class Material(Trackable):
         return self._store.depth_write is not None
 
     @property
+    def depth_bias(self) -> int:
+        """A constant depth offset, in depth buffer steps. Positive is away from the camera. Default 0.
+
+        Has no effect for line and point topologies (e.g. ``LineThinMaterial``).
+        """
+        return self._store.depth_bias
+
+    @depth_bias.setter
+    def depth_bias(self, value: int):
+        self._store.depth_bias = int(value)
+
+    @property
+    def depth_bias_slope_scale(self) -> float:
+        """A depth offset that scales with the fragment's depth slope. Default 0.0."""
+        return self._store.depth_bias_slope_scale
+
+    @depth_bias_slope_scale.setter
+    def depth_bias_slope_scale(self, value: float):
+        self._store.depth_bias_slope_scale = float(value)
+
+    @property
     def alpha_test(self) -> float:
         """The alpha test value for this material.
 
@@ -740,6 +776,17 @@ class Material(Trackable):
     def _gfx_use_alpha_test(self) -> bool:
         """For internal use; if the alpha test is used, the shader must discard, which we don't want to do unless needed."""
         return self._store.use_alpha_test
+
+    @property
+    def color_write(self) -> bool:
+        """Whether this material writes to the color buffer."""
+        return self._store.color_write
+
+    @color_write.setter
+    def color_write(self, value: bool) -> None:
+        if not isinstance(value, (bool, int)):
+            raise TypeError("Material.color_write must be bool.")
+        self._store.color_write = bool(value)
 
     @property
     def pick_write(self) -> bool:
