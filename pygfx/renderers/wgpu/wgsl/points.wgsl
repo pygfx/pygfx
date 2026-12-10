@@ -97,7 +97,7 @@ fn vs_main(in: VertexInput) -> Varyings {
     // making the points smaller. All logic in this function works with the
     // larger size. But we pass the real size as a varying.
     $$ if size_space == 'screen'
-        let size_ratio = 1.0;
+        let size_ratio_unclamped = 1.0;
     $$ else
         // The size is expressed in world space. So we first check where a point, moved shift_factor logical pixels away
         // from the node, ends up in world space. We actually do that for both x and y, in case there's anisotropy.
@@ -113,12 +113,16 @@ fn vs_main(in: VertexInput) -> Varyings {
             let pos_m_shiftedx = u_wobject.world_transform_inv * pos_w_shiftedx;
             let pos_m_shiftedy = u_wobject.world_transform_inv * pos_w_shiftedy;
             // Distance in model space
-            let size_ratio = (1.0 / shift_factor) * 0.5 * (distance(pos_m.xyz, pos_m_shiftedx.xyz) + distance(pos_m.xyz, pos_m_shiftedy.xyz));
+            let size_ratio_unclamped = (1.0 / shift_factor) * 0.5 * (distance(pos_m.xyz, pos_m_shiftedx.xyz) + distance(pos_m.xyz, pos_m_shiftedy.xyz));
         $$ else
             // Distance in world space
-            let size_ratio = (1.0 / shift_factor) * 0.5 * (distance(pos_w.xyz, pos_w_shiftedx.xyz) + distance(pos_w.xyz, pos_w_shiftedy.xyz));
+            let size_ratio_unclamped = (1.0 / shift_factor) * 0.5 * (distance(pos_w.xyz, pos_w_shiftedx.xyz) + distance(pos_w.xyz, pos_w_shiftedy.xyz));
         $$ endif
     $$ endif
+    // Clamp the size on screen via the ratio, so the edge width scales along
+    let size_unclamped = size_ref / size_ratio_unclamped;
+    let size_clamped = clamp(size_unclamped, u_material.screen_size_range.x, u_material.screen_size_range.y);
+    let size_ratio = select(size_ratio_unclamped, size_ref / size_clamped, size_unclamped > 0.0);
     let min_size_for_pixel = 1.415 / l2p;  // For minimum pixel coverage. Use sqrt(2) to take diagonals into account.
     $$ if color_mode == 'debug' or draw_line_on_edge
         let edge_width = u_material.edge_width / size_ratio;  // expressed in logical screen pixels
