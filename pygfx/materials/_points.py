@@ -26,6 +26,8 @@ class PointsMaterial(Material):
         The coordinate space in which the size is expressed ('screen', 'world', 'model'). Default 'screen'.
     size_mode : str | SizeMode
         The mode by which the points are sized. Default 'uniform'.
+    screen_size_range : tuple | None
+        The minimum and maximum size of the points on screen, in logical pixels. Default (0, inf).
     color : str | tuple | Color
         The uniform color of the points (used depending on the ``color_mode``).
     color_mode : str | ColorMode
@@ -54,6 +56,7 @@ class PointsMaterial(Material):
         maprange="2xf4",
         size="f4",
         rotation="f4",
+        screen_size_range="2xf4",
     )
 
     def __init__(
@@ -62,6 +65,7 @@ class PointsMaterial(Material):
         size_space="screen",
         size_mode="uniform",
         *,
+        screen_size_range=None,
         color=(1, 1, 1, 1),
         color_mode="auto",
         edge_mode="centered",
@@ -77,6 +81,7 @@ class PointsMaterial(Material):
         self.size = size
         self.size_space = size_space
         self.size_mode = size_mode
+        self.screen_size_range = screen_size_range
         self.color = color
         self.color_mode = color_mode
         self.edge_mode = edge_mode
@@ -221,6 +226,31 @@ class PointsMaterial(Material):
                 f"PointsMaterial.size_mode must be a string in {SizeMode}, not {value!r}"
             )
         self._store.size_mode = value
+
+    @property
+    def screen_size_range(self):
+        """The minimum and maximum size of the points on screen, in logical pixels.
+
+        The size is clamped to this range after it is converted to logical
+        pixels, so this applies to any ``size_space``. A typical use is points
+        with a size in world space, that should not grow beyond a certain size
+        when the user zooms in. The edge width is scaled along with the size.
+        Set to None to reset to the default (0, inf), which means no limit.
+        """
+        v1, v2 = self.uniform_buffer.data["screen_size_range"]
+        return float(v1), float(v2)
+
+    @screen_size_range.setter
+    def screen_size_range(self, screen_size_range):
+        if screen_size_range is None:
+            screen_size_range = 0, float("inf")
+        minimum, maximum = float(screen_size_range[0]), float(screen_size_range[1])
+        if not 0 <= minimum <= maximum:
+            raise ValueError(
+                f"PointsMaterial.screen_size_range must be (min, max) with 0 <= min <= max, not {screen_size_range!r}"
+            )
+        self.uniform_buffer.data["screen_size_range"] = minimum, maximum
+        self.uniform_buffer.update_full()
 
     @property
     def map(self):

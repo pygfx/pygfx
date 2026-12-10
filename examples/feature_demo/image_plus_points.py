@@ -2,7 +2,8 @@
 Image with Points Overlaid
 ==========================
 
-Show an image with points overlaid.
+Show an image with points overlaid. The points have a size in world space,
+so they scale with the image, but they do not grow beyond 40 pixels on screen.
 """
 
 # sphinx_gallery_pygfx_docs = 'screenshot'
@@ -43,6 +44,7 @@ points = gfx.Points(
         size=10,
         size_space="world",
         size_mode="vertex",
+        screen_size_range=(0, 40),
     ),
 )
 scene.add(points)
