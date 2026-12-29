@@ -123,3 +123,25 @@ def test_zoom_to_point_per_axis():
 
     assert camera.width == pytest.approx(100)
     assert camera.height == pytest.approx(50)
+
+
+def test_controller_updates_before_canvas_draw():
+    """The draw callback sees the camera after the controller's frame tick."""
+    canvas = RenderCanvas(size=(200, 100))
+    renderer = gfx.WgpuRenderer(canvas)
+    camera = gfx.OrthographicCamera(width=200, height=100, maintain_aspect=False)
+    controller = gfx.PanZoomController(camera, damping=0, register_events=renderer)
+    controller.pan((10, 0), (0, 0, 200, 100), animate=True)
+
+    seen_in_draw = []
+
+    def draw():
+        seen_in_draw.append(tuple(camera.local.position))
+        renderer.render(gfx.Scene(), camera)
+
+    renderer.request_draw(draw)
+    canvas.draw()
+
+    assert seen_in_draw
+    assert seen_in_draw[0][0] != pytest.approx(0)
+    assert tuple(camera.local.position) == pytest.approx(seen_in_draw[0])

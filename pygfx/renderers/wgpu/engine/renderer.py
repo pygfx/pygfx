@@ -1178,6 +1178,7 @@ class WgpuRenderer(RootEventHandler, Renderer):
 
 
 EVENT_TYPE_MAP = {
+    "before_draw": WindowEvent,
     "resize": WindowEvent,
     "close": WindowEvent,
     "pointer_down": PointerEvent,
@@ -1191,6 +1192,7 @@ EVENT_TYPE_MAP = {
 
 
 EVENTS_TO_CONVERT = (
+    "before_draw",
     "key_down",
     "key_up",
     "pointer_down",

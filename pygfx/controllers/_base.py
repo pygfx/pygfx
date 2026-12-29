@@ -82,6 +82,7 @@ class Controller:
         self._actions = {}
         self._last_cam_state = {}
         self._last_tick_time = 0
+        self._skip_before_render_tick = False
 
         # Maybe register events. The register_events arg must be a renderer or viewport.
         self._call_later = None
@@ -255,6 +256,10 @@ class Controller:
             "key_down",
             "key_up",
             "wheel",
+            # ``before_draw`` is emitted by rendercanvas before it calls the
+            # application's draw function. Updating here makes the camera
+            # state current for work done immediately before ``render()``.
+            "before_draw",
             "before_render",
         )
 
@@ -386,10 +391,20 @@ class Controller:
                 modifiers.discard(event.key.lower())
             modifiers_prefix = "+".join([*sorted(modifiers), ""])
 
-        if type == "before_render":
+        if type == "before_draw":
+            # rendercanvas emits this event before invoking the draw callback.
+            # Keep the camera in sync before application code reads it. The
+            # before_render fallback below is still needed for direct calls to
+            # renderer.render(), which do not go through a canvas draw.
+            if self._auto_update and self._actions:
+                self.tick()
+                self._skip_before_render_tick = True
+        elif type == "before_render":
             # Do a tick, updating all actions, and using them to update the camera state.
             # Note that tick() removes actions that are done and have reached the target.
-            if self._auto_update and self._actions:
+            if self._skip_before_render_tick:
+                self._skip_before_render_tick = False
+            elif self._auto_update and self._actions:
                 self.tick()
                 need_update = True
         elif type == "pointer_down" and viewport.is_inside(event.x, event.y):
