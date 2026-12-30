@@ -93,7 +93,7 @@ class BackGroundRemovedImageShader(ImageShader):
         let background = textureSampleLevel(t_img, s_img, varyings.texcoord.xy, background_level);
 
         value = vec4<f32>(
-            (value.rgb - background.rgb),
+            saturate(value.rgb - background.rgb),
             value.a
         );
     }
